@@ -12,13 +12,26 @@ const inline = value => esc(value)
   .replace(/\*([^*]+)\*/g, '<em>$1</em>')
   .replace(/`([^`]+)`/g, '<code>$1</code>');
 function markdown(value) {
-  return value.trim().split(/\n\s*\n/).map(block => {
-    if (/^### /.test(block)) return `<h3>${inline(block.slice(4))}</h3>`;
-    if (/^## /.test(block)) return `<h2>${inline(block.slice(3))}</h2>`;
-    if (/^- /.test(block)) return `<ul>${block.split('\n').map(line => `<li>${inline(line.replace(/^- /,''))}</li>`).join('')}</ul>`;
-    if (/^> /.test(block)) return `<blockquote><p>${inline(block.replace(/^> ?/gm,'').replace(/\n/g,' '))}</p></blockquote>`;
-    return `<p>${inline(block.replace(/\n/g,' '))}</p>`;
-  }).join('\n');
+  const result = [];
+  let lines = [], kind = null;
+  const flush = () => {
+    if (!lines.length) return;
+    if (kind === 'list') result.push(`<ul>${lines.map(line => `<li>${inline(line)}</li>`).join('')}</ul>`);
+    else if (kind === 'quote') result.push(`<blockquote><p>${inline(lines.join(' '))}</p></blockquote>`);
+    else result.push(`<p>${inline(lines.join(' '))}</p>`);
+    lines = []; kind = null;
+  };
+  for (const line of value.trim().split(/\r?\n/)) {
+    if (!line.trim()) { flush(); continue; }
+    const heading = line.match(/^(#{2,3}) (.+)$/);
+    if (heading) { flush(); result.push(`<h${heading[1].length}>${inline(heading[2])}</h${heading[1].length}>`); continue; }
+    const next = /^- /.test(line) ? 'list' : /^> ?/.test(line) ? 'quote' : 'paragraph';
+    if (kind && kind !== next) flush();
+    kind = next;
+    lines.push(next === 'list' ? line.slice(2) : next === 'quote' ? line.replace(/^> ?/,'') : line);
+  }
+  flush();
+  return result.join('\n');
 }
 const posts = [];
 for (const file of (await readdir(path.join(root, 'content/posts'))).filter(name => name.endsWith('.md'))) {
