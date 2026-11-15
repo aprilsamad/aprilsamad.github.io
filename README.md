@@ -32,13 +32,13 @@ Use paragraphs, **bold**, *italic*, `inline code`, and [links](https://example.c
 > A passage worth pausing over.
 ```
 
-The frontmatter is **JSON**, including its double quotes and commas. Valid categories are `Finance` and `AI`; use either or both. Supported Markdown: paragraphs, level 2 and 3 headings, bullet lists, blockquotes, bold, italics, inline code, and HTTPS/HTTP links. Separate blocks with blank lines. Tables, fenced code blocks, images, and raw HTML are not supported by the deliberately small renderer.
+The frontmatter is **JSON**, including its double quotes and commas. Valid categories are `Finance` and `AI`; use either or both. Supported Markdown: paragraphs, level 2 and 3 headings, bullet lists (`-` or `*`), numbered lists, horizontal rules (`---`), blockquotes, bold, italics, inline code, and HTTPS/HTTP links. Separate blocks with blank lines. Tables, fenced code blocks, images, raw HTML, and LaTeX are not supported by the deliberately small renderer. Write simple equations using readable Unicode notation, such as `A = P(1 + r/n)ⁿᵗ`.
 
 Use `featured: true` on one post to choose the homepage feature. If no post is featured, the newest post appears there. Posts sort by date, then featured status and title. Keep only one featured post to avoid ambiguity. The reading-time estimate assumes 220 words per minute.
 
 ## Replace the starter content
 
-The three initial essays are illustrative samples, visibly marked **Starter essay**. Replace or delete them as you add your own writing, and set `starter` to `false` for your posts. The introductory About page includes a sentence about starter essays; remove it from `scripts/build.mjs` once they are gone.
+The AI essays are illustrative samples, visibly marked **Starter essay**. The compounding post contains your uploaded article. Replace or delete the remaining samples as you add your own writing, and set `starter` to `false` for your posts. The introductory About page includes a sentence about starter essays; remove it from `scripts/build.mjs` once they are gone.
 
 ## Personalize
 

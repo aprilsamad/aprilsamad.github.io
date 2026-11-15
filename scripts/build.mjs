@@ -13,22 +13,27 @@ const inline = value => esc(value)
   .replace(/`([^`]+)`/g, '<code>$1</code>');
 function markdown(value) {
   const result = [];
-  let lines = [], kind = null;
+  let lines = [], kind = null, listStart = 1;
   const flush = () => {
     if (!lines.length) return;
     if (kind === 'list') result.push(`<ul>${lines.map(line => `<li>${inline(line)}</li>`).join('')}</ul>`);
+    else if (kind === 'ordered') result.push(`<ol${listStart !== 1 ? ` start="${listStart}"` : ''}>${lines.map(line => `<li>${inline(line)}</li>`).join('')}</ol>`);
     else if (kind === 'quote') result.push(`<blockquote><p>${inline(lines.join(' '))}</p></blockquote>`);
     else result.push(`<p>${inline(lines.join(' '))}</p>`);
     lines = []; kind = null;
   };
   for (const line of value.trim().split(/\r?\n/)) {
     if (!line.trim()) { flush(); continue; }
+    if (/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { flush(); result.push('<hr>'); continue; }
     const heading = line.match(/^(#{2,3}) (.+)$/);
     if (heading) { flush(); result.push(`<h${heading[1].length}>${inline(heading[2])}</h${heading[1].length}>`); continue; }
-    const next = /^- /.test(line) ? 'list' : /^> ?/.test(line) ? 'quote' : 'paragraph';
+    const ordered = line.match(/^\s*(\d+)\.\s+(.*)$/);
+    const bullet = line.match(/^\s*[-*]\s+(.*)$/);
+    const next = ordered ? 'ordered' : bullet ? 'list' : /^> ?/.test(line) ? 'quote' : 'paragraph';
     if (kind && kind !== next) flush();
+    if (next === 'ordered' && !lines.length) listStart = Number(ordered[1]);
     kind = next;
-    lines.push(next === 'list' ? line.slice(2) : next === 'quote' ? line.replace(/^> ?/,'') : line);
+    lines.push(ordered ? ordered[2] : bullet ? bullet[1] : next === 'quote' ? line.replace(/^> ?/,'') : line);
   }
   flush();
   return result.join('\n');
@@ -73,7 +78,7 @@ for (const [index, post] of posts.entries()) {
   await mkdir(path.join(out,'posts',post.slug),{recursive:true});
   await writeFile(path.join(out,'posts',post.slug,'index.html'),page({title:`${post.title} — ${site.name}`,description:post.description,body,url:post.href,article:post,current:'writing'}));
 }
-const about = `<main class="article-main about-page" id="main"><a class="back-link" href="/">← Back to the notebook</a><span class="eyebrow">About this space</span><h1>A notebook for<br><em>better questions.</em></h1><p class="lead">${esc(site.description)}</p><p>This is ${esc(site.name)}’s space for exploring finance and artificial intelligence: what makes an idea useful, where its limits are, and how to think about it more clearly.</p><h2>What you’ll find here</h2><ul class="topic-list"><li><strong>Finance.</strong> Money, markets, risk, and the habits behind thoughtful decisions.</li><li><strong>Artificial intelligence.</strong> Useful tools, careful experiments, and questions about how to work with them.</li><li><strong>The intersection.</strong> Ways to use AI to understand financial information while keeping evidence and judgment in view.</li></ul><h2>Room to think</h2><p>The aim is a small, readable collection of ideas. No market ticker to watch. Just essays to return to, questions to consider, and room to form your own view.</p><p>The first entries are clearly marked starter essays. They demonstrate the format while this notebook grows.</p><p><a class="text-link" href="${esc(site.github)}">Find ${esc(site.name)} on GitHub ↗</a></p><p><a class="text-link" href="/feed.xml">Follow new writing with RSS ↗</a></p></main>`;
+const about = `<main class="article-main about-page" id="main"><a class="back-link" href="/">← Back to the notebook</a><span class="eyebrow">About this space</span><h1>A notebook for<br><em>better questions.</em></h1><p class="lead">${esc(site.description)}</p><p>This is ${esc(site.name)}’s space for exploring finance and artificial intelligence: what makes an idea useful, where its limits are, and how to think about it more clearly.</p><h2>What you’ll find here</h2><ul class="topic-list"><li><strong>Finance.</strong> Money, markets, risk, and the habits behind thoughtful decisions.</li><li><strong>Artificial intelligence.</strong> Useful tools, careful experiments, and questions about how to work with them.</li><li><strong>The intersection.</strong> Ways to use AI to understand financial information while keeping evidence and judgment in view.</li></ul><h2>Room to think</h2><p>The aim is a small, readable collection of ideas. No market ticker to watch. Just essays to return to, questions to consider, and room to form your own view.</p><p>Some entries are clearly marked starter essays. They demonstrate the format while this notebook grows.</p><p><a class="text-link" href="${esc(site.github)}">Find ${esc(site.name)} on GitHub ↗</a></p><p><a class="text-link" href="/feed.xml">Follow new writing with RSS ↗</a></p></main>`;
 await mkdir(path.join(out,'about'),{recursive:true});
 await writeFile(path.join(out,'about/index.html'),page({title:`About — ${site.name}`,body:about,current:'about',url:'/about/'}));
 await writeFile(path.join(out,'404.html'),page({title:`Page not found — ${site.name}`,body:'<main class="not-found" id="main"><span class="eyebrow">404 · A page out of place</span><h1>Let’s turn back a page.</h1><p>This address doesn’t lead to an essay.</p><a class="text-link" href="/">Return to the notebook →</a></main>',url:'/404.html'}));
